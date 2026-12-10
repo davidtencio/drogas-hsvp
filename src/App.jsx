@@ -3082,6 +3082,35 @@ ${rows.length ? rows.join('\n') : '| — | SIN MOVIMIENTOS | — | — | — | �
     );
   };
 
+  // Cierre desde el Dashboard: misma ventana y mismas guardias que el boton
+  // "Cierre Inventario" del Kardex. Como el Dashboard no carga el historial
+  // completo de cada medicamento, se carga aqui antes de abrir la ventana.
+  const openCierreFromDashboard = async (medId) => {
+    if (pendingCount > 0) {
+      alert('No puede realizar cierre con pendientes de sincronizacion.');
+      return;
+    }
+    setSelectedMedId(medId);
+    if (medLoadStatus[medId] === 'loading') {
+      alert('Cargando el historial completo del medicamento. Espere unos segundos e intente de nuevo.');
+      return;
+    }
+    if (medLoadStatus[medId] !== 'complete') {
+      const loaded = await loadAllForMed(medId);
+      if (!Array.isArray(loaded)) {
+        const proceed = await requestStyledConfirm(
+          'No se pudo verificar el historial COMPLETO de este medicamento (posible indice de Firestore faltante). ' +
+            'El total del cierre podria calcularse sobre datos parciales y descuadrar el saldo. ¿Desea continuar de todos modos?',
+        );
+        if (!proceed) return;
+      }
+    }
+    setModalType('cierre');
+    setCierreTurnoValue('SEGUNDO');
+    setShowCatalogMenu(false);
+    setShowModal(true);
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
@@ -3784,7 +3813,8 @@ ${rows.length ? rows.join('\n') : '| — | SIN MOVIMIENTOS | — | — | — | �
         {activeTab === 'dashboard' && (
            <DashboardView
              {...{
-               kpiStats, requestInventory, reviewsSinceClosure, setActiveTab, setSelectedMedId, stats,
+               kpiStats, openCierreFromDashboard, requestInventory, reviewsSinceClosure, setActiveTab,
+               setSelectedMedId, stats,
              }}
            />
          )}
