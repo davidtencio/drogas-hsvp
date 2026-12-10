@@ -2,7 +2,8 @@ import { AlertTriangle, CheckCircle2, Clock, Package } from 'lucide-react';
 import { StatSimple } from '../components/ui';
 
 export default function DashboardView({
-  kpiStats, requestInventory, reviewsSinceClosure, setActiveTab, setSelectedMedId, stats,
+  kpiStats, openCierreFromDashboard, requestInventory, reviewsSinceClosure, setActiveTab,
+  setSelectedMedId, stats,
 }) {
   return (
     <div className="space-y-6">
@@ -100,6 +101,19 @@ export default function DashboardView({
               <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500 font-bold uppercase tracking-wider">
                 <span>Cuota</span>
                 <span className="text-slate-700">{med.quota ?? 0}</span>
+              </div>
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openCierreFromDashboard(med.id);
+                  }}
+                  className="bg-amber-500 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-amber-600"
+                  title="Cierre de inventario de este medicamento"
+                >
+                  Invent
+                </button>
               </div>
             </div>
           ))}
