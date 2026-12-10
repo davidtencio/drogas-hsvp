@@ -84,7 +84,7 @@ service cloud.firestore {
           return frozenAgainst(cutoffFor(resource.data.get('medId', '')));
         }
         // Unicas anotaciones admitidas sobre un movimiento congelado: no alteran
-        // cantidades ni saldos. Debe coincidir con CLOSURE_EDITABLE_FIELDS en App.jsx.
+        // cantidades ni saldos. Debe coincidir con CLOSURE_EDITABLE_FIELDS en src/constants.js.
         function onlyAnnotations() {
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'crossCheckPharmacist',
