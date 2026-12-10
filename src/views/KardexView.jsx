@@ -83,7 +83,7 @@ export default function KardexView({
                 const fullyLoaded = await ensureMedFullyLoadedForCierre();
                 if (!fullyLoaded) return;
                 setModalType('cierre');
-                setCierreTurnoValue('SEGUNDO');
+                setCierreTurnoValue('SEGUNDO TURNO');
                 setShowCatalogMenu(false);
                 setShowModal(true);
               }}

@@ -126,7 +126,7 @@ const App = () => {
   const [auditoriaPage, setAuditoriaPage] = useState(1);
   const [bitacoraPage, setBitacoraPage] = useState(1);
   const [dosisType, setDosisType] = useState('UNICA'); // UNICA | INFUSION
-  const [cierreTurnoValue, setCierreTurnoValue] = useState('SEGUNDO');
+  const [cierreTurnoValue, setCierreTurnoValue] = useState('SEGUNDO TURNO');
   const [crossCheckPharmacistValue, setCrossCheckPharmacistValue] = useState(INITIAL_PHARMACISTS[0] || '');
   const [openRxPharmacistValue, setOpenRxPharmacistValue] = useState(INITIAL_PHARMACISTS[0] || '');
   const [openRxAmountValue, setOpenRxAmountValue] = useState('');
@@ -3106,7 +3106,7 @@ ${rows.length ? rows.join('\n') : '| — | SIN MOVIMIENTOS | — | — | — | �
       }
     }
     setModalType('cierre');
-    setCierreTurnoValue('SEGUNDO');
+    setCierreTurnoValue('SEGUNDO TURNO');
     setShowCatalogMenu(false);
     setShowModal(true);
   };
