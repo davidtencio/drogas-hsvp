@@ -112,7 +112,7 @@ export default function DashboardView({
                   className="bg-amber-500 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-amber-600"
                   title="Cierre de inventario de este medicamento"
                 >
-                  Invent
+                  Cierre
                 </button>
               </div>
             </div>
