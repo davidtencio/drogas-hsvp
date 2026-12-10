@@ -21,6 +21,7 @@ import {
 import { auth, db, googleProvider } from './firebase';
 import { collection, doc, getCountFromServer, getDoc, getDocs, getDocsFromServer, limit, onSnapshot, orderBy, query, setDoc, startAfter, where, writeBatch, deleteField } from 'firebase/firestore';
 import { createLiveHistory, replaceMedicationHistory } from './utils/liveHistory';
+import { memberDocPath, resolveAccess } from './utils/access';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -108,6 +109,7 @@ const CLOSURE_EDITABLE_FIELDS = [
 ];
 const MED_TYPES = ['Estupefaciente', 'Psicotropico', 'Otros'];
 const PAGE_SIZE = 25;
+const ORG_ID = 'hsvp';
 const MED_HISTORY_SYNC_ERROR = 'No se pudo confirmar el historial del medicamento con el servidor. Revise la conexion y reintente.';
 const CR_TIMEZONE = 'America/Costa_Rica';
 const ENV_MAX_RECORDS = Number.parseInt(import.meta.env.VITE_MAX_RECORDS || '', 10);
@@ -314,7 +316,6 @@ const App = () => {
     bitacora: null,
   });
   const [auditoriaSearch, setAuditoriaSearch] = useState('');
-  const ORG_ID = 'hsvp';
   const dataDocPath = authUser ? `orgData/${ORG_ID}` : `appState/${authUser?.uid || 'anon'}`;
 
   const toUpper = (value) => (value ? value.toString().toUpperCase().trim() : '');
@@ -1241,7 +1242,19 @@ ${rows.length ? rows.join('\n') : '| — | SIN MOVIMIENTOS | — | — | — | �
   };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const access = await resolveAccess(user, async () => (
+          (await getDoc(doc(db, ...memberDocPath(ORG_ID, user.email)))).exists()
+        ));
+        // Si mientras se consultaba la sesion cambio, este resultado ya no aplica.
+        if (auth.currentUser?.uid !== user.uid) return;
+        if (access === 'denied') {
+          setAuthError(`La cuenta ${user.email || 'sin correo'} no esta autorizada para este sistema. Solicite acceso al administrador.`);
+          await signOut(auth);
+          return;
+        }
+      }
       setAuthUser(user);
       setAuthLoading(false);
       setCloudStatus(user ? 'Sincronizado' : 'Sin sesion');

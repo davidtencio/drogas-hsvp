@@ -14,3 +14,16 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+## Acceso de usuarios
+
+Solo entran las cuentas de Google con un documento en `orgData/hsvp/members/{correo en minusculas}`
+(Firebase Console → Firestore). Para dar acceso, crear ese documento (puede ir vacio); para quitarlo,
+borrarlo. Las reglas de Firestore lo exigen en cada lectura y escritura, y la app cierra la sesion de
+quien no este en la lista. Pruebas de las reglas en el emulador:
+
+```
+firebase emulators:exec --only auth,firestore --project demo-drogas-read-tests --config firebase.emulators.json "node tests/firestore-access.rules.integration.mjs"
+```
+
+Al publicar, las reglas van antes que la app: la app nueva consulta `members`, que las reglas viejas no permiten leer.

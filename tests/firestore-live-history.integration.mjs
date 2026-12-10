@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator, signInAnonymously } from 'firebase/auth';
+import { getAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, collection, query, where, onSnapshot,
   writeBatch, doc, setDoc, deleteDoc, terminate, disableNetwork, enableNetwork } from 'firebase/firestore';
 import { createLiveHistory } from '../src/utils/liveHistory.js';
@@ -18,9 +18,18 @@ const clients = apps.map((app) => {
 });
 let history;
 try {
-  await Promise.all(clients.map(({ auth }) => signInAnonymously(auth)));
+  // Las reglas exigen estar en la lista de acceso: se da de alta al usuario de
+  // prueba saltandose las reglas (token "owner" del emulador) y se entra con una
+  // cuenta de Google simulada con correo verificado.
+  const orgId = `test-${Date.now()}`;
+  const email = 'lector@example.com';
+  const memberUrl = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/demo-drogas-read-tests/databases/(default)/documents/orgData/${orgId}/members/${email}`;
+  const seeded = await fetch(memberUrl, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: {} }) });
+  assert.ok(seeded.ok, `alta de miembro: ${seeded.status}`);
+  const credential = GoogleAuthProvider.credential(JSON.stringify({ sub: 'lector', email, email_verified: true }));
+  await Promise.all(clients.map(({ auth }) => signInWithCredential(auth, credential)));
   const [reader, writer] = clients.map(({ db }) => db);
-  const path = `orgData/test-${Date.now()}/transactions`;
+  const path = `orgData/${orgId}/transactions`;
   for (let start = 0; start < 2000; start += 500) {
     const batch = writeBatch(writer);
     for (let n = start; n < start + 500; n++) {

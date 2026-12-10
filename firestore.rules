@@ -5,6 +5,21 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Lista de acceso: solo entra quien tenga un documento en
+    // orgData/{orgId}/members/{correo en minusculas}. Se administra desde la
+    // consola de Firebase; ningun cliente puede escribirla (ver `members`).
+    // Se exige correo verificado para que nadie registre con contrasena un
+    // correo ajeno de la lista y entre con el.
+    function myEmail() {
+      return request.auth.token.get('email', '').lower();
+    }
+    function isMember(orgId) {
+      return signedIn()
+        && request.auth.token.get('email_verified', false) == true
+        && myEmail() != ''
+        && exists(/databases/$(database)/documents/orgData/$(orgId)/members/$(myEmail()));
+    }
+
     match /appState/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
       match /{subcollection=**}/{docId} {
@@ -13,8 +28,15 @@ service cloud.firestore {
     }
 
     match /orgData/{orgId} {
-      // NOTE: Replace this with an org membership check when available.
-      allow read, write: if signedIn();
+      allow read, write: if isMember(orgId);
+
+      // Cada usuario solo puede leer su propia entrada, para que la app sepa si
+      // tiene acceso. Altas y bajas se hacen desde la consola (que no pasa por
+      // estas reglas).
+      match /members/{email} {
+        allow read: if signedIn() && email == myEmail();
+        allow write: if false;
+      }
 
       // --- Inmutabilidad del CIERRE 24 HORAS ---
       // Las colecciones se enumeran una por una a proposito. Las reglas de
@@ -25,15 +47,15 @@ service cloud.firestore {
       // Corte de cierre por medicamento (id del doc = medId). Es el dato que
       // consultan estas reglas para saber que movimientos estan congelados.
       match /closureLocks/{medId} {
-        allow read: if signedIn();
-        allow create: if signedIn() && request.resource.data.get('cutoff', -1) is number
+        allow read: if isMember(orgId);
+        allow create: if isMember(orgId) && request.resource.data.get('cutoff', -1) is number
           && request.resource.data.get('cutoff', -1) >= 0;
         // El corte solo puede AVANZAR. Retrocederlo desbloquearia historial ya
         // cerrado, asi que solo se acepta como reinicio explicito y auditado
         // (cierre de periodo o restauracion), que deja motivo y fecha.
         // Se leen los campos con valor por defecto para que la ausencia de uno
         // evalue a falso en vez de abortar la regla con un error.
-        allow update: if signedIn() && (
+        allow update: if isMember(orgId) && (
           request.resource.data.get('cutoff', -1) >= resource.data.get('cutoff', 0)
           || (
             request.resource.data.get('reset', false) == true
@@ -75,27 +97,27 @@ service cloud.firestore {
           ]);
         }
 
-        allow read: if signedIn();
+        allow read: if isMember(orgId);
         // Alta siempre permitida: un movimiento nuevo no puede estar congelado.
-        allow create: if signedIn();
-        allow update: if signedIn() && (!frozen() || onlyAnnotations());
-        allow delete: if signedIn() && !frozen();
+        allow create: if isMember(orgId);
+        allow update: if isMember(orgId) && (!frozen() || onlyAnnotations());
+        allow delete: if isMember(orgId) && !frozen();
       }
 
       match /expedientes/{docId} {
-        allow read, write: if signedIn();
+        allow read, write: if isMember(orgId);
       }
       match /bitacora/{docId} {
-        allow read, write: if signedIn();
+        allow read, write: if isMember(orgId);
       }
       match /catalog_services/{docId} {
-        allow read, write: if signedIn();
+        allow read, write: if isMember(orgId);
       }
       match /catalog_pharmacists/{docId} {
-        allow read, write: if signedIn();
+        allow read, write: if isMember(orgId);
       }
       match /catalog_condiciones/{docId} {
-        allow read, write: if signedIn();
+        allow read, write: if isMember(orgId);
       }
     }
   }
